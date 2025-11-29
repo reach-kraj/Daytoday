@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Image, Platform, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { DateData } from 'react-native-calendars';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -55,9 +55,11 @@ export const DashboardScreen = () => {
         generateTasksForDateFromRoutines(selectedDate);
     }, [selectedDate, generateTasksForDateFromRoutines]);
 
-    useEffect(() => {
-        loadData();
-    }, [loadData]);
+    useFocusEffect(
+        React.useCallback(() => {
+            loadData();
+        }, [loadData])
+    );
 
     useEffect(() => {
         (async () => {
@@ -309,7 +311,7 @@ export const DashboardScreen = () => {
                         }
 
                         return (
-                            <Animated.View style={{ marginBottom: spacing.l, transform: [{
+                            <Animated.View style={{ marginBottom: -20, zIndex: 10, transform: [{
                                 translateY: scrollY.interpolate({
                                     inputRange: [-100, 0, 200],
                                     outputRange: [0, 0, -20], // More pronounced parallax
@@ -498,6 +500,7 @@ const styles = StyleSheet.create({
     },
     sectionTitle: {
         ...typography.h3,
+        color: '#5e27bce0',
     },
     headerDateContainer: {
         alignItems: 'flex-end',

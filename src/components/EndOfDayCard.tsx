@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, Modal, Dimensions, Pressable, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, Modal, Dimensions, Pressable, ScrollView, Platform } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, typography } from '../theme';
+import { colors, typography, shadowConfig } from '../theme';
+import { Shadow } from 'react-native-shadow-2';
 
 const { width, height } = Dimensions.get('window');
 
@@ -58,115 +59,126 @@ export const EndOfDayCard = ({ visible, onClose, pendingTasks, onMarkAllComplete
             <View style={styles.overlay}>
                 <BlurView intensity={20} style={StyleSheet.absoluteFill} tint="dark" />
                 
-                <View style={styles.cardWrapper}>
-                    {/* Card Background with Frosted Glass effect */}
-                    <BlurView intensity={80} tint="light" style={styles.blurBackground}>
-                        <LinearGradient
-                            colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0.8)', '#FFFFFF']}
-                            locations={[0, 0.4, 1]}
-                            style={StyleSheet.absoluteFill}
-                        />
-                    </BlurView>
+                <Shadow
+                    startColor={shadowConfig.strong.startColor}
+                    distance={shadowConfig.strong.distance}
+                    offset={shadowConfig.strong.offset}
+                    style={{ borderRadius: 30 }}
+                >
+                    <View style={styles.cardWrapper}>
+                        {/* Card Background with Frosted Glass effect */}
+                        <BlurView 
+                            intensity={Platform.select({ ios: 80, android: 100, default: 80 })} 
+                            tint="light" 
+                            style={styles.blurBackground}
+                        >
+                            <LinearGradient
+                                colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0.8)', '#FFFFFF']}
+                                locations={[0, 0.4, 1]}
+                                style={StyleSheet.absoluteFill}
+                            />
+                        </BlurView>
 
-                    {/* Content */}
-                    <View style={styles.contentContainer}>
-                        {/* Close Button */}
-                        <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-                            <Ionicons name="close" size={24} color="#666" />
-                        </TouchableOpacity>
+                        {/* Content */}
+                        <View style={styles.contentContainer}>
+                            {/* Close Button */}
+                            <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+                                <Ionicons name="close" size={24} color="#666" />
+                            </TouchableOpacity>
 
-                        {/* Header */}
-                        <Text style={styles.headerTitle}>End of Day Review</Text>
-                        
-                        <Text style={styles.subTitle}>
-                            You have <Text style={{fontWeight: '700', color: colors.primary}}>{pendingTasks.length}</Text> pending tasks
-                        </Text>
+                            {/* Header */}
+                            <Text style={styles.headerTitle}>End of Day Review</Text>
+                            
+                            <Text style={styles.subTitle}>
+                                You have <Text style={{fontWeight: '700', color: colors.primary}}>{pendingTasks.length}</Text> pending tasks
+                            </Text>
 
-                        {/* Task List */}
-                        <View style={styles.listContainer}>
-                            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.listContent}>
-                                {pendingTasks.map((task, index) => {
-                                    const isSelected = selectedTaskIds.includes(task.id);
-                                    return (
-                                        <TouchableOpacity 
-                                            key={task.id} 
-                                            style={styles.taskItem}
-                                            onPress={() => toggleTaskSelection(task.id)}
-                                            activeOpacity={0.7}
-                                        >
-                                            <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
-                                                {isSelected && <Ionicons name="checkmark" size={14} color="white" />}
-                                            </View>
-                                            <View style={{flex: 1}}>
-                                                <Text style={[styles.taskTitle, isSelected && styles.taskTitleSelected]} numberOfLines={1}>
-                                                    {task.title}
-                                                </Text>
-                                                {task.time && <Text style={styles.taskTime}>{task.time}</Text>}
-                                            </View>
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                            </ScrollView>
-                        </View>
+                            {/* Task List */}
+                            <View style={styles.listContainer}>
+                                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.listContent}>
+                                    {pendingTasks.map((task, index) => {
+                                        const isSelected = selectedTaskIds.includes(task.id);
+                                        return (
+                                            <TouchableOpacity 
+                                                key={task.id} 
+                                                style={styles.taskItem}
+                                                onPress={() => toggleTaskSelection(task.id)}
+                                                activeOpacity={0.7}
+                                            >
+                                                <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
+                                                    {isSelected && <Ionicons name="checkmark" size={14} color="white" />}
+                                                </View>
+                                                <View style={{flex: 1}}>
+                                                    <Text style={[styles.taskTitle, isSelected && styles.taskTitleSelected]} numberOfLines={1}>
+                                                        {task.title}
+                                                    </Text>
+                                                    {task.time && <Text style={styles.taskTime}>{task.time}</Text>}
+                                                </View>
+                                            </TouchableOpacity>
+                                        );
+                                    })}
+                                </ScrollView>
+                            </View>
 
-                        {/* Image */}
-                        <View style={styles.imageContainer}>
-                            <Image source={randomImage} style={styles.image} resizeMode="contain" />
-                        </View>
+                            {/* Image */}
+                            <View style={styles.imageContainer}>
+                                <Image source={randomImage} style={styles.image} resizeMode="contain" />
+                            </View>
 
-                        {/* Separator */}
-                        <View style={styles.separator} />
+                            {/* Separator */}
+                            <View style={styles.separator} />
 
-                        {/* Buttons */}
-                        <View style={styles.buttonContainer}>
-                            <Pressable 
-                                style={({ pressed }) => [
-                                    styles.button, 
-                                    styles.completeButton,
-                                    pressed && { transform: [{ scale: 0.98 }] }
-                                ]} 
-                                onPress={onMarkAllComplete}
-                            >
-                                {({ pressed }) => (
-                                    <>
-                                        <LinearGradient
-                                            colors={['rgba(255,255,255,0.15)', 'rgba(255,255,255,0.02)']}
-                                            start={{ x: 0, y: 0 }}
-                                            end={{ x: 1, y: 1 }}
-                                            style={StyleSheet.absoluteFill}
-                                        />
-                                        <Text style={styles.buttonText}>Mark all as completed</Text>
-                                        {pressed && (
-                                            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.2)' }]} />
-                                        )}
-                                    </>
-                                )}
-                            </Pressable>
+                            {/* Buttons */}
+                            <View style={styles.buttonContainer}>
+                                <Pressable 
+                                    style={({ pressed }) => [
+                                        styles.button, 
+                                        styles.completeButton,
+                                        pressed && { transform: [{ scale: 0.98 }] }
+                                    ]} 
+                                    onPress={onMarkAllComplete}
+                                >
+                                    {({ pressed }) => (
+                                        <>
+                                            <LinearGradient
+                                                colors={['rgba(255,255,255,0.15)', 'rgba(255,255,255,0.02)']}
+                                                start={{ x: 0, y: 0 }}
+                                                end={{ x: 1, y: 1 }}
+                                                style={StyleSheet.absoluteFill}
+                                            />
+                                            <Text style={styles.buttonText}>Mark all as completed</Text>
+                                            {pressed && (
+                                                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.2)' }]} />
+                                            )}
+                                        </>
+                                    )}
+                                </Pressable>
 
-                            <Pressable 
-                                style={({ pressed }) => [
-                                    styles.button, 
-                                    styles.moveButton,
-                                    pressed && { transform: [{ scale: 0.98 }] }
-                                ]} 
-                                onPress={() => onMoveRemainingToNextDay(selectedTaskIds)}
-                            >
-                                {({ pressed }) => (
-                                    <>
-                                        <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>
-                                            {selectedTaskIds.length > 0 
-                                                ? `Complete ${selectedTaskIds.length} & Move Rest` 
-                                                : "Move All to Next Day"}
-                                        </Text>
-                                        {pressed && (
-                                            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.2)' }]} />
-                                        )}
-                                    </>
-                                )}
-                            </Pressable>
+                                <Pressable 
+                                    style={({ pressed }) => [
+                                        styles.button, 
+                                        styles.moveButton,
+                                        pressed && { transform: [{ scale: 0.98 }] }
+                                    ]} 
+                                    onPress={() => onMoveRemainingToNextDay(selectedTaskIds)}
+                                >
+                                    {({ pressed }) => (
+                                        <>
+                                            <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>
+                                                {selectedTaskIds.length > 0 
+                                                    ? `Complete ${selectedTaskIds.length} & Move Rest` 
+                                                    : "Move All to Next Day"}
+                                            </Text>
+                                            {pressed && (
+                                                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.2)' }]} />
+                                            )}
+                                        </>
+                                    )}
+                                </Pressable>
+                            </View>
                         </View>
                     </View>
-                </View>
+                </Shadow>
             </View>
         </Modal>
     );
@@ -187,14 +199,6 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
         borderWidth: 1,
         borderColor: 'rgba(255,255,255,0.8)',
-        shadowColor: "#000",
-        shadowOffset: {
-            width: 0,
-            height: 10,
-        },
-        shadowOpacity: 0.15,
-        shadowRadius: 20,
-        elevation: 10,
     },
     blurBackground: {
         ...StyleSheet.absoluteFillObject,

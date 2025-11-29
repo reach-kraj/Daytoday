@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, Modal, Dimensions, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, Modal, Dimensions, Pressable, Platform } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 
-import { colors } from '../theme';
+import { colors, shadowConfig } from '../theme';
+import { Shadow } from 'react-native-shadow-2';
 
 const { width } = Dimensions.get('window');
 
@@ -36,86 +37,97 @@ export const TaskNotificationCard = ({ visible, onClose, taskTitle, taskTime, on
             <View style={styles.overlay}>
                 <BlurView intensity={20} style={StyleSheet.absoluteFill} tint="dark" />
                 
-                <View style={styles.cardWrapper}>
-                    {/* Card Background with Frosted Glass effect */}
-                    <BlurView intensity={80} tint="light" style={styles.blurBackground}>
-                        <LinearGradient
-                            colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0.8)', '#FFFFFF']}
-                            locations={[0, 0.4, 1]}
-                            style={StyleSheet.absoluteFill}
-                        />
-                    </BlurView>
+                <Shadow
+                    startColor={shadowConfig.strong.startColor}
+                    distance={shadowConfig.strong.distance}
+                    offset={shadowConfig.strong.offset}
+                    style={{ borderRadius: 30 }}
+                >
+                    <View style={styles.cardWrapper}>
+                        {/* Card Background with Frosted Glass effect */}
+                        <BlurView 
+                            intensity={Platform.select({ ios: 80, android: 100, default: 80 })} 
+                            tint="light" 
+                            style={styles.blurBackground}
+                        >
+                            <LinearGradient
+                                colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0.8)', '#FFFFFF']}
+                                locations={[0, 0.4, 1]}
+                                style={StyleSheet.absoluteFill}
+                            />
+                        </BlurView>
 
-                    {/* Content */}
-                    <View style={styles.contentContainer}>
-                        {/* Close Button */}
-                        <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-                            <Ionicons name="close" size={24} color="#666" />
-                        </TouchableOpacity>
+                        {/* Content */}
+                        <View style={styles.contentContainer}>
+                            {/* Close Button */}
+                            <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+                                <Ionicons name="close" size={24} color="#666" />
+                            </TouchableOpacity>
 
-                        {/* Header */}
-                        <Text style={styles.headerTitle}>Task</Text>
-                        
-                        {/* Task Name */}
-                        <Text style={styles.taskName} numberOfLines={2}>{taskTitle}</Text>
-                        
-                        {/* Time */}
-                        <Text style={styles.timeText}>{taskTime}</Text>
+                            {/* Header */}
+                            <Text style={styles.headerTitle}>Task</Text>
+                            
+                            {/* Task Name */}
+                            <Text style={styles.taskName} numberOfLines={2}>{taskTitle}</Text>
+                            
+                            {/* Time */}
+                            <Text style={styles.timeText}>{taskTime}</Text>
 
-                        {/* Image */}
-                        <View style={styles.imageContainer}>
-                            <Image source={randomImage} style={styles.image} resizeMode="contain" />
-                        </View>
+                            {/* Image */}
+                            <View style={styles.imageContainer}>
+                                <Image source={randomImage} style={styles.image} resizeMode="contain" />
+                            </View>
 
-                        {/* Separator */}
-                        <View style={styles.separator} />
+                            {/* Separator */}
+                            <View style={styles.separator} />
 
-                        {/* Buttons */}
-                        <View style={styles.buttonContainer}>
-                            <Pressable 
-                                style={({ pressed }) => [
-                                    styles.button, 
-                                    styles.completeButton,
-                                    pressed && { transform: [{ scale: 0.98 }] }
-                                ]} 
-                                onPress={onComplete}
-                            >
-                                {({ pressed }) => (
-                                    <>
-                                        <LinearGradient
-                                            colors={['rgba(255,255,255,0.15)', 'rgba(255,255,255,0.02)']}
-                                            start={{ x: 0, y: 0 }}
-                                            end={{ x: 1, y: 1 }}
-                                            style={StyleSheet.absoluteFill}
-                                        />
-                                        <Text style={styles.buttonText}>Mark as completed</Text>
-                                        {pressed && (
-                                            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.2)' }]} />
-                                        )}
-                                    </>
-                                )}
-                            </Pressable>
+                            {/* Buttons */}
+                            <View style={styles.buttonContainer}>
+                                <Pressable 
+                                    style={({ pressed }) => [
+                                        styles.button, 
+                                        styles.completeButton,
+                                        pressed && { transform: [{ scale: 0.98 }] }
+                                    ]} 
+                                    onPress={onComplete}
+                                >
+                                    {({ pressed }) => (
+                                        <>
+                                            <LinearGradient
+                                                colors={['rgba(255,255,255,0.15)', 'rgba(255,255,255,0.02)']}
+                                                start={{ x: 0, y: 0 }}
+                                                end={{ x: 1, y: 1 }}
+                                                style={StyleSheet.absoluteFill}
+                                            />
+                                            <Text style={styles.buttonText}>Mark as completed</Text>
+                                            {pressed && (
+                                                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.2)' }]} />
+                                            )}
+                                        </>
+                                    )}
+                                </Pressable>
 
-                            <Pressable 
-                                style={({ pressed }) => [
-                                    styles.button, 
-                                    styles.skipButton,
-                                    pressed && { transform: [{ scale: 0.98 }] }
-                                ]} 
-                                onPress={onSkip}
-                            >
-                                {({ pressed }) => (
-                                    <>
-                                        <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>Skip</Text>
-                                        {pressed && (
-                                            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.2)' }]} />
-                                        )}
-                                    </>
-                                )}
-                            </Pressable>
+                                <Pressable 
+                                    style={({ pressed }) => [
+                                        styles.button, 
+                                        styles.skipButton,
+                                        pressed && { transform: [{ scale: 0.98 }] }
+                                    ]} 
+                                    onPress={onSkip}
+                                >
+                                    {({ pressed }) => (
+                                        <>
+                                            <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>Skip</Text>
+                                            {pressed && (
+                                                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.2)' }]} />
+                                            )}
+                                        </>
+                                    )}
+                                </Pressable>
+                            </View>
                         </View>
                     </View>
-                </View>
+                </Shadow>
             </View>
         </Modal>
     );
@@ -135,14 +147,6 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
         borderWidth: 1,
         borderColor: 'rgba(255,255,255,0.8)',
-        shadowColor: "#000",
-        shadowOffset: {
-            width: 0,
-            height: 10,
-        },
-        shadowOpacity: 0.15,
-        shadowRadius: 20,
-        elevation: 10,
     },
     blurBackground: {
         ...StyleSheet.absoluteFillObject,

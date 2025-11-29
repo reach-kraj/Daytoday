@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions, PanResponder } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { colors, spacing, typography, shadows } from '../theme';
+import { colors, spacing, typography, shadows, shadowConfig } from '../theme';
+import { Shadow } from 'react-native-shadow-2';
 
 
 interface ModernCalendarProps {
@@ -92,71 +93,79 @@ export const ModernCalendar: React.FC<ModernCalendarProps> = ({ selectedDate, on
 
 
     return (
-        <View style={styles.container}>
-            {/* Header */}
-            <View style={styles.header}>
-                <TouchableOpacity onPress={handlePrevMonth} style={styles.navButton} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                    <Ionicons name="chevron-back" size={20} color={colors.textOnGlass} />
-                </TouchableOpacity>
-                
-                <Text style={styles.monthYear}>{formatMonthYear(currentMonth)}</Text>
-                
-                <TouchableOpacity onPress={handleNextMonth} style={styles.navButton} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                    <Ionicons name="chevron-forward" size={20} color={colors.textOnGlass} />
-                </TouchableOpacity>
-            </View>
+        <Shadow
+            startColor={shadowConfig.soft.startColor}
+            distance={shadowConfig.soft.distance}
+            offset={shadowConfig.soft.offset}
+            style={{ width: '100%' }}
+            containerStyle={{ width: '100%' }}
+        >
+            <View style={styles.container}>
+                {/* Header */}
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={handlePrevMonth} style={styles.navButton} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                        <Ionicons name="chevron-back" size={20} color={colors.textOnGlass} />
+                    </TouchableOpacity>
+                    
+                    <Text style={styles.monthYear}>{formatMonthYear(currentMonth)}</Text>
+                    
+                    <TouchableOpacity onPress={handleNextMonth} style={styles.navButton} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                        <Ionicons name="chevron-forward" size={20} color={colors.textOnGlass} />
+                    </TouchableOpacity>
+                </View>
 
-            {/* Days of week */}
-            <View style={styles.daysOfWeekContainer}>
-                {daysOfWeek.map((day) => (
-                    <View key={day} style={styles.dayOfWeekCell}>
-                        <Text style={styles.dayOfWeekText}>{day}</Text>
-                    </View>
-                ))}
-            </View>
+                {/* Days of week */}
+                <View style={styles.daysOfWeekContainer}>
+                    {daysOfWeek.map((day) => (
+                        <View key={day} style={styles.dayOfWeekCell}>
+                            <Text style={styles.dayOfWeekText}>{day}</Text>
+                        </View>
+                    ))}
+                </View>
 
-            {/* Calendar grid */}
-            <View style={styles.calendarGrid}>
-                {days.map((day, index) => {
-                    if (day === null) {
-                        return <View key={`empty-${index}`} style={styles.dayCell} />;
-                    }
+                {/* Calendar grid */}
+                <View style={styles.calendarGrid}>
+                    {days.map((day, index) => {
+                        if (day === null) {
+                            return <View key={`empty-${index}`} style={styles.dayCell} />;
+                        }
 
-                    const selected = isSelected(day);
-                    const today = isToday(day);
-                    const marked = hasMarker(day);
+                        const selected = isSelected(day);
+                        const today = isToday(day);
+                        const marked = hasMarker(day);
 
-                    return (
-                        <TouchableOpacity
-                            key={day}
-                            style={styles.dayCell}
-                            onPress={() => handleDayPress(day)}
-                            activeOpacity={0.7}
-                        >
-                            {selected ? (
-                                <View style={styles.selectedDayRing}>
-                                    <Text style={styles.selectedDayText}>{day}</Text>
-                                    {marked && <View style={[styles.marker, { backgroundColor: 'white' }]} />}
-                                </View>
-                            ) : (
-                                <View style={[
-                                    styles.dayContent,
-                                    today && styles.todayContent
-                                ]}>
-                                    <Text style={[
-                                        styles.dayText,
-                                        today && styles.todayText
+                        return (
+                            <TouchableOpacity
+                                key={day}
+                                style={styles.dayCell}
+                                onPress={() => handleDayPress(day)}
+                                activeOpacity={0.7}
+                            >
+                                {selected ? (
+                                    <View style={styles.selectedDayRing}>
+                                        <Text style={styles.selectedDayText}>{day}</Text>
+                                        {marked && <View style={[styles.marker, { backgroundColor: 'white' }]} />}
+                                    </View>
+                                ) : (
+                                    <View style={[
+                                        styles.dayContent,
+                                        today && styles.todayContent
                                     ]}>
-                                        {day}
-                                    </Text>
-                                    {marked && <View style={styles.marker} />}
-                                </View>
-                            )}
-                        </TouchableOpacity>
-                    );
-                })}
+                                        <Text style={[
+                                            styles.dayText,
+                                            today && styles.todayText
+                                        ]}>
+                                            {day}
+                                        </Text>
+                                        {marked && <View style={styles.marker} />}
+                                    </View>
+                                )}
+                            </TouchableOpacity>
+                        );
+                    })}
+                </View>
             </View>
-        </View>
+        </Shadow>
     );
 };
 
@@ -168,7 +177,6 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         borderWidth: 1,
         borderColor: 'rgba(255, 255, 255, 0.25)',
-        ...shadows.medium,
     },
     header: {
         flexDirection: 'row',

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useLayoutEffect } from 'react';
 import { View, StyleSheet, Dimensions, Animated, PanResponder, Text } from 'react-native';
 import { RoutineTimelineCard } from './RoutineTimelineCard';
 import { DayTask } from '../store';
@@ -14,10 +14,12 @@ interface RoutineStackProps {
 export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendarPress }) => {
     const [currentIndex, setCurrentIndex] = useState(0);
     const position = useRef(new Animated.ValueXY()).current;
-
-    React.useEffect(() => {
+    
+    useLayoutEffect(() => {
         position.setValue({ x: 0, y: 0 });
     }, [currentIndex]);
+
+
 
     const panResponder = useRef(
         PanResponder.create({
@@ -26,9 +28,9 @@ export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendar
                 position.setValue({ x: gesture.dx, y: gesture.dy });
             },
             onPanResponderRelease: (_, gesture) => {
-                if (gesture.dx > SWIPE_THRESHOLD) {
+                if (routines.length > 1 && gesture.dx > SWIPE_THRESHOLD) {
                     forceSwipe('right');
-                } else if (gesture.dx < -SWIPE_THRESHOLD) {
+                } else if (routines.length > 1 && gesture.dx < -SWIPE_THRESHOLD) {
                     forceSwipe('left');
                 } else {
                     resetPosition();
@@ -42,7 +44,7 @@ export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendar
         Animated.timing(position, {
             toValue: { x, y: 0 },
             duration: 250,
-            useNativeDriver: false,
+            useNativeDriver: false, // Layout animations (zIndex/elevation) don't support native driver easily with this setup
         }).start(() => onSwipeComplete());
     };
 
@@ -97,13 +99,14 @@ export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendar
             });
 
             cards.push(
-                <Animated.View key={`bottom-${routine3.id}`} style={[styles.cardContainer, {
+                <Animated.View key={routine3.id} style={[styles.cardContainer, {
                     transform: [{ scale: scale3 }, { translateY: translateY3 }],
                     opacity: opacity3,
                     zIndex: 1
                 }]}>
                     <RoutineTimelineCard 
                         item={routine3} 
+                        style={{ marginBottom: 0 }}
                         onCalendarPress={onCalendarPress ? () => onCalendarPress(routine3) : undefined}
                     />
                 </Animated.View>
@@ -132,13 +135,14 @@ export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendar
             });
 
             cards.push(
-                <Animated.View key={`mid-${routine2.id}`} style={[styles.cardContainer, {
+                <Animated.View key={routine2.id} style={[styles.cardContainer, {
                     transform: [{ scale: scale2 }, { translateY: translateY2 }],
                     opacity: opacity2,
                     zIndex: 2
                 }]}>
                     <RoutineTimelineCard 
                         item={routine2} 
+                        style={{ marginBottom: 0 }}
                         onCalendarPress={onCalendarPress ? () => onCalendarPress(routine2) : undefined}
                     />
                 </Animated.View>
@@ -161,7 +165,7 @@ export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendar
 
         cards.push(
             <Animated.View
-                key={`top-${routine1.id}`}
+                key={routine1.id}
                 style={[
                     styles.cardContainer,
                     {
@@ -178,6 +182,7 @@ export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendar
             >
                 <RoutineTimelineCard 
                     item={routine1} 
+                    style={{ marginBottom: 0 }}
                     onCalendarPress={onCalendarPress ? () => onCalendarPress(routine1) : undefined}
                 />
             </Animated.View>
@@ -195,15 +200,18 @@ export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendar
 
 const styles = StyleSheet.create({
     container: {
-        height: 180,
-        justifyContent: 'center',
-        alignItems: 'center',
+        height: 240, // Increased height for shadows
+
+        // justifyContent: 'center', // Removed to allow manual positioning
+        // alignItems: 'center', // Removed to allow manual positioning
         marginBottom: 0,
         width: '100%',
+        overflow: 'visible', // Prevent clipping
     },
     cardContainer: {
         width: '100%',
         position: 'absolute',
+        top: -5, // Relaxed from -15 to give more breathing room
     },
     nextCard: {
         transform: [{ scale: 0.95 }, { translateY: 10 }],

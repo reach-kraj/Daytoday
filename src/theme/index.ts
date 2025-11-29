@@ -91,6 +91,42 @@ export const shadows = {
   },
 };
 
+import { Platform } from 'react-native';
+
+export const shadowConfig = {
+  soft: {
+    startColor: Platform.select({
+      ios: 'rgba(102, 126, 234, 0.15)',
+      android: 'rgba(102, 126, 234, 0.25)', // Stronger on Android
+      default: 'rgba(102, 126, 234, 0.15)',
+    }),
+    distance: Platform.select({
+      ios: 20,
+      android: 25, // Slightly larger on Android
+      default: 20,
+    }),
+    offset: [0, 8] as [number, number],
+  },
+  strong: {
+    startColor: Platform.select({
+      ios: 'rgba(102, 126, 234, 0.25)',
+      android: 'rgba(102, 126, 234, 0.4)', // Much stronger on Android
+      default: 'rgba(102, 126, 234, 0.25)',
+    }),
+    distance: Platform.select({
+      ios: 30,
+      android: 35,
+      default: 30,
+    }),
+    offset: [0, 12] as [number, number],
+  },
+  card: {
+    startColor: 'rgba(0, 0, 0, 0.05)',
+    distance: 15,
+    offset: [0, 6] as [number, number],
+  }
+};
+
 export const glassCard = {
   backgroundColor: colors.glass,
   borderRadius: 24,

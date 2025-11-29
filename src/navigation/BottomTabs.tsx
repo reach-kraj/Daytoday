@@ -35,7 +35,13 @@ export const BottomTabs = () => {
                             intensity={80} 
                             tint="light"
                             experimentalBlurMethod='dimezisBlurView'
-                            style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.7)' }]} 
+                            style={[StyleSheet.absoluteFill, { 
+                                backgroundColor: Platform.select({
+                                    ios: 'rgba(255,255,255,0.7)',
+                                    android: 'rgba(255,255,255,0.5)', // More transparent on Android
+                                    default: 'rgba(255,255,255,0.7)',
+                                }) 
+                            }]} 
                         />
                         <View style={styles.topBorder} />
                     </View>

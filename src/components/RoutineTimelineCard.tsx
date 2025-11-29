@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Dimensions, TouchableOpacity, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, TouchableOpacity, ViewStyle, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography, shadows } from '../theme';
+import { colors, spacing, typography, shadows, shadowConfig } from '../theme';
+import { Shadow } from 'react-native-shadow-2';
 import { DayTask, Routine, useStore } from '../store';
 import { ModernCalendar } from './ModernCalendar';
 import { getRoutineOccurrences } from '../utils/recurrence';
@@ -143,105 +144,112 @@ export const RoutineTimelineCard: React.FC<RoutineTimelineCardProps> = ({ item, 
     };
 
     return (
-        <View style={[styles.card, style]}>
-            <View style={styles.mainContent}>
-                <View style={styles.infoContainer}>
-                    <Text style={styles.title}>{item.title}</Text>
-                    
-                    <View style={styles.metaRow}>
-                        {item.time && (
-                            <TouchableOpacity 
-                                style={styles.metaItem}
-                                onPress={() => {
-                                    if (onCalendarPress) {
-                                        onCalendarPress();
-                                    } else {
-                                        setInternalShowCalendar(!internalShowCalendar);
-                                    }
-                                }}
-                            >
-                                <Ionicons name="calendar-outline" size={20} color="white" />
-                                <Text style={styles.metaText}>{formatTime(item.time)}</Text>
-                            </TouchableOpacity>
-                        )}
-                        {routine && (
-                            <View style={styles.metaItem}>
-                                {/* <Ionicons name="repeat-outline" size={14} color="rgba(255,255,255,0.7)" /> */}
-                                <Text style={styles.metaText}>{getRecurrenceText()}</Text>
-                            </View>
-                        )}
+        <Shadow
+            startColor={shadowConfig.soft.startColor}
+            distance={shadowConfig.soft.distance}
+            offset={shadowConfig.soft.offset}
+            style={{ width: '100%' }}
+            containerStyle={[{ marginBottom: spacing.m, width: '100%' }, style]}
+        >
+            <View style={[styles.card, { marginBottom: 0 }]}>
+                <View style={styles.mainContent}>
+                    <View style={styles.infoContainer}>
+                        <Text style={styles.title}>{item.title}</Text>
+                        
+                        <View style={styles.metaRow}>
+                            {item.time && (
+                                <TouchableOpacity 
+                                    style={styles.metaItem}
+                                    onPress={() => {
+                                        if (onCalendarPress) {
+                                            onCalendarPress();
+                                        } else {
+                                            setInternalShowCalendar(!internalShowCalendar);
+                                        }
+                                    }}
+                                >
+                                    <Ionicons name="calendar-outline" size={20} color="white" />
+                                    <Text style={styles.metaText}>{formatTime(item.time)}</Text>
+                                </TouchableOpacity>
+                            )}
+                            {routine && (
+                                <View style={styles.metaItem}>
+                                    {/* <Ionicons name="repeat-outline" size={14} color="rgba(255,255,255,0.7)" /> */}
+                                    <Text style={styles.metaText}>{getRecurrenceText()}</Text>
+                                </View>
+                            )}
+                        </View>
                     </View>
+
+                    <TouchableOpacity 
+                        onPress={() => {
+                            if (onCalendarPress) {
+                                onCalendarPress();
+                            } else {
+                                setInternalShowCalendar(!internalShowCalendar);
+                            }
+                        }}
+                        style={styles.calendarButton}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                        <Ionicons 
+                            name={showCalendar ? "calendar" : "calendar-outline"} 
+                            size={32} 
+                            color="white" 
+                        />
+                    </TouchableOpacity>
                 </View>
 
-                <TouchableOpacity 
-                    onPress={() => {
-                        if (onCalendarPress) {
-                            onCalendarPress();
-                        } else {
-                            setInternalShowCalendar(!internalShowCalendar);
-                        }
-                    }}
-                    style={styles.calendarButton}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                    <Ionicons 
-                        name={showCalendar ? "calendar" : "calendar-outline"} 
-                        size={32} 
-                        color="white" 
+                <View style={styles.timelineContainer}>
+                    <View style={styles.timelineBackground} />
+                    <View style={[styles.timelineFill, { width: `${progress * 100}%` }]} />
+                </View>
+
+                <View style={styles.footer}>
+                    <View style={styles.statusContainer}>
+                        <View style={[
+                            styles.statusDot, 
+                            { backgroundColor: status === 'active' ? '#4ADE80' : status === 'completed' ? '#94A3B8' : '#FBBF24' }
+                        ]} />
+                        <Text style={styles.statusText}>
+                            {status === 'completed' ? 'Completed' :
+                                status === 'active' ? 'In Progress' :
+                                    'Upcoming'}
+                        </Text>
+                    </View>
+                    {status !== 'completed' && (
+                        <Text style={styles.remainingText}>
+                            {timeText}
+                        </Text>
+                    )}
+                </View>
+
+                {showCalendar && (
+                    <View style={styles.calendarContainer}>
+                    <ModernCalendar 
+                            selectedDate={new Date().toISOString().split('T')[0]}
+                            onDateSelect={() => {}}
+                            markedDates={getMarkedDates()}
                     />
-                </TouchableOpacity>
-            </View>
-
-            <View style={styles.timelineContainer}>
-                <View style={styles.timelineBackground} />
-                <View style={[styles.timelineFill, { width: `${progress * 100}%` }]} />
-            </View>
-
-            <View style={styles.footer}>
-                <View style={styles.statusContainer}>
-                    <View style={[
-                        styles.statusDot, 
-                        { backgroundColor: status === 'active' ? '#4ADE80' : status === 'completed' ? '#94A3B8' : '#FBBF24' }
-                    ]} />
-                    <Text style={styles.statusText}>
-                        {status === 'completed' ? 'Completed' :
-                            status === 'active' ? 'In Progress' :
-                                'Upcoming'}
-                    </Text>
-                </View>
-                {status !== 'completed' && (
-                    <Text style={styles.remainingText}>
-                        {timeText}
-                    </Text>
+                    </View>
                 )}
             </View>
-
-            {showCalendar && (
-                <View style={styles.calendarContainer}>
-                   <ModernCalendar 
-                        selectedDate={new Date().toISOString().split('T')[0]}
-                        onDateSelect={() => {}}
-                        markedDates={getMarkedDates()}
-                   />
-                </View>
-            )}
-        </View>
+        </Shadow>
     );
 };
 
 const styles = StyleSheet.create({
     card: {
-        backgroundColor: colors.primary,
+        backgroundColor: Platform.select({
+            ios: colors.primary,
+            android: 'rgba(102, 126, 234, 0.98)', // Almost solid on Android
+            default: colors.primary,
+        }),
         borderRadius: 20,
         padding: spacing.l,
         marginBottom: spacing.m,
         borderWidth: 1,
         borderColor: 'rgba(255, 255, 255, 0.2)',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.15,
-        shadowRadius: 16,
-        elevation: 4,
     },
     mainContent: {
         flexDirection: 'row',
