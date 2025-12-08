@@ -10,13 +10,18 @@ import { AnimatedBackground } from '../components/AnimatedBackground';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { AboutModal } from '../components/AboutModal';
+import { DonateModal } from '../components/DonateModal';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import * as Haptics from 'expo-haptics';
 
 export const AccountScreen = () => {
     const { endOfDayTime, setEndOfDayTime } = useStore();
     const [showTimePicker, setShowTimePicker] = useState(false);
     const [showAboutModal, setShowAboutModal] = useState(false);
+    const [showDonateModal, setShowDonateModal] = useState(false);
     const [tempDate, setTempDate] = useState(new Date());
+    const [showDebug, setShowDebug] = useState(false);
+    const [debugTapCount, setDebugTapCount] = useState(0);
 
     useEffect(() => {
         // Register notification category for End of Day
@@ -70,7 +75,12 @@ export const AccountScreen = () => {
         <View style={styles.cardContainer}>
             <TouchableOpacity 
                 activeOpacity={onPress ? 0.7 : 1} 
-                onPress={onPress}
+                onPress={() => {
+                    if (onPress) {
+                        Haptics.selectionAsync();
+                        onPress();
+                    }
+                }}
                 style={styles.card}
                 disabled={!onPress}
             >
@@ -95,7 +105,16 @@ export const AccountScreen = () => {
             <SafeAreaView style={styles.container}>
                 <Header title="Account" />
 
-                <ScrollView contentContainerStyle={styles.content}>
+                <ScrollView 
+                    contentContainerStyle={styles.content}
+                    onMomentumScrollEnd={(e) => {
+                        const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+                        const isCloseToBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 20;
+                        if (isCloseToBottom) {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        }
+                    }}
+                >
                     <View style={styles.section}>
                         <Text style={styles.sectionHeader}>Settings</Text>
                         {renderCard(
@@ -121,68 +140,90 @@ export const AccountScreen = () => {
                             () => setShowAboutModal(true)
                         )}
                         {renderCard(
-                            "Donate",
+                            "Buy me a coffee",
                             "Support the development",
-                            <Ionicons name="heart-outline" size={24} color="white" />,
-                            () => Alert.alert('Donate', 'Support us to keep DayToday ad-free!')
+                            <Ionicons name="cafe-outline" size={24} color="white" />,
+                            () => setShowDonateModal(true)
                         )}
                     </View>
 
-                    <View style={styles.section}>
-                        <Text style={styles.sectionHeader}>Debug</Text>
-                        {renderCard(
-                            "Test Task Notification",
-                            "Triggers a notification in 2 seconds",
-                            <Ionicons name="notifications-outline" size={24} color="white" />,
-                            async () => {
-                                const trigger = new Date(Date.now() + 2000);
-                                const taskId = 'debug-task-id';
-                                const taskTitle = 'Debug Task';
-                                const taskTime = '10:00 AM';
-                                
-                                await Notifications.scheduleNotificationAsync({
-                                    content: {
-                                        title: "Task Reminder",
-                                        body: taskTitle,
-                                        data: {
-                                            taskId,
-                                            taskTitle,
-                                            taskTime,
+                    {showDebug && (
+                        <View style={styles.section}>
+                            <Text style={styles.sectionHeader}>Debug</Text>
+                            {renderCard(
+                                "Test Task Notification",
+                                "Triggers a notification in 2 seconds",
+                                <Ionicons name="notifications-outline" size={24} color="white" />,
+                                async () => {
+                                    const trigger = new Date(Date.now() + 2000);
+                                    const taskId = 'debug-task-id';
+                                    const taskTitle = 'Debug Task';
+                                    const taskTime = '10:00 AM';
+                                    
+                                    await Notifications.scheduleNotificationAsync({
+                                        content: {
+                                            title: "Task Reminder",
+                                            body: taskTitle,
+                                            data: {
+                                                taskId,
+                                                taskTitle,
+                                                taskTime,
+                                            },
+                                            sound: true,
+                                            priority: Notifications.AndroidNotificationPriority.HIGH,
                                         },
-                                        sound: true,
-                                        priority: Notifications.AndroidNotificationPriority.HIGH,
-                                    },
-                                    trigger: trigger as unknown as Notifications.NotificationTriggerInput,
-                                });
-                                Alert.alert('Scheduled', 'Notification will appear in 2 seconds. Please background the app if needed.');
-                            }
-                        )}
-                        {renderCard(
-                            "Test End of Day",
-                            "Triggers End of Day summary",
-                            <Ionicons name="moon-outline" size={24} color="white" />,
-                            async () => {
-                                await Notifications.scheduleNotificationAsync({
-                                    content: {
-                                        title: "End of Day Review",
-                                        body: "You have pending tasks! Tap to review.",
-                                        data: { type: 'END_OF_DAY' },
-                                        sound: true,
-                                        priority: Notifications.AndroidNotificationPriority.HIGH,
-                                    },
-                                    trigger: null,
-                                });
-                                Alert.alert('Scheduled', 'End of Day notification sent.');
-                            }
-                        )}
-                    </View>
+                                        trigger: {
+                                            type: Notifications.SchedulableTriggerInputTypes.DATE,
+                                            date: trigger,
+                                        },
+                                    });
+                                    Alert.alert('Scheduled', 'Notification will appear in 2 seconds. Please background the app if needed.');
+                                }
+                            )}
+                            {renderCard(
+                                "Test End of Day",
+                                "Triggers End of Day summary",
+                                <Ionicons name="moon-outline" size={24} color="white" />,
+                                async () => {
+                                    await Notifications.scheduleNotificationAsync({
+                                        content: {
+                                            title: "End of Day Review",
+                                            body: "You have pending tasks! Tap to review.",
+                                            data: { type: 'END_OF_DAY' },
+                                            sound: true,
+                                            priority: Notifications.AndroidNotificationPriority.HIGH,
+                                        },
+                                        trigger: null,
+                                    });
+                                    Alert.alert('Scheduled', 'End of Day notification sent.');
+                                }
+                            )}
+                        </View>
+                    )}
 
                     <View style={styles.footer}>
-                        <Text style={styles.version}>DayToday v1.0.0</Text>
+                        <TouchableOpacity
+                            activeOpacity={1}
+                            onPress={() => {
+                                const newCount = debugTapCount + 1;
+                                setDebugTapCount(newCount);
+                                if (newCount === 5) {
+                                    setShowDebug(!showDebug);
+                                    setDebugTapCount(0);
+                                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                                    if (!showDebug) {
+                                        Alert.alert("Debug Mode", "Debug options are now visible.");
+                                    }
+                                }
+                            }}
+                        >
+                            <Text style={styles.version}>DayToday v1.0.0</Text>
+                        </TouchableOpacity>
                     </View>
                 </ScrollView>
 
                 <AboutModal visible={showAboutModal} onClose={() => setShowAboutModal(false)} />
+                <DonateModal visible={showDonateModal} onClose={() => setShowDonateModal(false)} />
 
                 {showTimePicker && Platform.OS === 'android' && (
                     <DateTimePicker
@@ -288,7 +329,8 @@ const styles = StyleSheet.create({
     },
     version: {
         ...typography.caption,
-        color: 'rgba(255,255,255,0.5)',
+        color: colors.textTertiary,
+        padding: spacing.m, // Add padding to make it easier to tap
     },
     modalOverlay: {
         flex: 1,

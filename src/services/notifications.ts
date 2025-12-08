@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import * as IntentLauncher from 'expo-intent-launcher';
-import { Platform } from 'react-native';
+import * as Battery from 'expo-battery';
+import { Platform, Linking } from 'react-native';
 
 export async function registerForPushNotificationsAsync() {
     let token;
@@ -23,11 +24,13 @@ export async function registerForPushNotificationsAsync() {
             bypassDnd: true,
         });
 
-        await Notifications.setNotificationChannelAsync('reminders', {
+        await Notifications.setNotificationChannelAsync('reminders_high', {
             name: 'Reminders',
-            importance: Notifications.AndroidImportance.HIGH,
+            importance: Notifications.AndroidImportance.MAX,
             vibrationPattern: [0, 250, 250, 250],
             lightColor: '#FF231F7C',
+            lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+            bypassDnd: true,
         });
 
         await Notifications.setNotificationChannelAsync('end_of_day', {
@@ -105,10 +108,19 @@ export async function scheduleTaskNotification(
     time: { hour: number; minute: number },
     notificationType: 'notification' | 'alarm' = 'notification'
 ) {
-    const triggerDate = new Date(date);
-    triggerDate.setHours(time.hour);
-    triggerDate.setMinutes(time.minute);
-    triggerDate.setSeconds(0);
+    // Manually parse the date string (YYYY-MM-DD) to ensure it's treated as local time
+    // This avoids timezone issues where "2023-10-27" might be interpreted as UTC and become "2023-10-26 19:00" in EST.
+    let triggerDate: Date;
+
+    if (typeof date === 'string') {
+        const [year, month, day] = date.split('-').map(Number);
+        triggerDate = new Date(year, month - 1, day, time.hour, time.minute, 0);
+    } else {
+        triggerDate = new Date(date);
+        triggerDate.setHours(time.hour);
+        triggerDate.setMinutes(time.minute);
+        triggerDate.setSeconds(0);
+    }
 
     if (triggerDate <= new Date()) return;
 
@@ -122,10 +134,8 @@ export async function scheduleTaskNotification(
             },
         });
     } else {
-        const channelId = notificationType === 'alarm' ? 'alarms' : 'reminders';
-        const priority = notificationType === 'alarm' 
-            ? Notifications.AndroidNotificationPriority.MAX 
-            : Notifications.AndroidNotificationPriority.HIGH;
+        const channelId = notificationType === 'alarm' ? 'alarms' : 'reminders_high';
+        const priority = Notifications.AndroidNotificationPriority.MAX;
 
         const formattedTime = new Date(triggerDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -142,7 +152,62 @@ export async function scheduleTaskNotification(
                 priority,
                 channelId,
             } as any,
-            trigger: triggerDate as any,
+            trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: triggerDate,
+            },
         });
+    }
+}
+
+export async function cancelTaskNotification(taskId: string) {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    for (const notification of scheduled) {
+        if (notification.content.data?.taskId === taskId) {
+            await Notifications.cancelScheduledNotificationAsync(notification.identifier);
+        }
+    }
+}
+
+export async function checkPermissionsStatus() {
+    // 1. Check Notifications
+    const { status: notificationStatus } = await Notifications.getPermissionsAsync();
+    
+    // 2. Check Battery Optimization (Android only)
+    let batteryStatus = true; // Default to "good" (not optimized/restricted) for iOS
+    if (Platform.OS === 'android') {
+        const isOptimized = await Battery.isBatteryOptimizationEnabledAsync();
+        // If optimization is enabled, it means we are RESTRICTED. 
+        // We want it to be DISABLED (false) for "unrestricted" usage.
+        batteryStatus = !isOptimized;
+    }
+
+    return {
+        notifications: notificationStatus === 'granted',
+        battery: batteryStatus
+    };
+}
+
+export async function requestBatteryOptimizationDisable() {
+    if (Platform.OS === 'android') {
+        // Direct users to the battery optimization settings
+        // Unfortunately, we can't directly pop the "allow" dialog for a specific app 
+        // reliably across all vendors without complex intent handling. 
+        // The most reliable standard intent is ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS 
+        // which takes them to the list where they have to find the app.
+        
+        // However, a better UX (if allowed) is ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS 
+        // which DOES show a prompt, but requires the REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission 
+        // in manifest, which Google Play frowns upon unless core functionality.
+        // Given this is a productivity/alarm app, it might be justified.
+        
+        // For now, let's try the settings screen which is safer for store policy, 
+        // or the specific app details if possible.
+        
+        // Option A: Open generic settings
+        await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+        
+        // Option B: App Details (often easier for user to find "Battery" in menu)
+        // Linking.openSettings(); 
     }
 }

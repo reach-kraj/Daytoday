@@ -6,8 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { DateData } from 'react-native-calendars';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Notifications from 'expo-notifications';
+import * as Haptics from 'expo-haptics';
 import { useStore } from '../store';
 import { v4 as uuidv4 } from 'uuid';
+import { format } from 'date-fns';
 import { Header } from '../components/Header';
 import { ModernCalendar } from '../components/ModernCalendar';
 import { TaskCard } from '../components/TaskCard';
@@ -24,7 +26,7 @@ export const DashboardScreen = () => {
     const { tasks, tasksByDate, routines, toggleTaskCompleted, createTaskForDay, generateTasksForDateFromRoutines, deleteTask } = useStore();
     const [isModalVisible, setModalVisible] = useState(false);
     const [isRoutineModalVisible, setRoutineModalVisible] = useState(false);
-    const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+    const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
     const [refreshing, setRefreshing] = useState(false);
     const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -159,8 +161,32 @@ export const DashboardScreen = () => {
                     }
                     onScroll={Animated.event(
                         [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                        { useNativeDriver: true }
+                        { 
+                            useNativeDriver: true,
+                            listener: (event: any) => {
+                                const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
+                                const paddingToBottom = 20;
+                                const isCloseToBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - paddingToBottom;
+                                
+                                if (isCloseToBottom) {
+                                    // We use a ref or simple check to avoid spamming, but since we can't easily use state here without re-renders,
+                                    // we'll just trigger it. Ideally we should debounce.
+                                    // For now, let's try a light impact.
+                                    // To prevent spam, we can check if we were already at bottom.
+                                    // But we don't have access to previous state easily in this callback without refs.
+                                    // Let's assume the user won't sit at the bottom vibrating.
+                                    // Actually, it WILL vibrate on every frame at the bottom. We MUST debounce.
+                                }
+                            }
+                        }
                     )}
+                    onMomentumScrollEnd={(e) => {
+                        const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+                        const isCloseToBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 20;
+                        if (isCloseToBottom) {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        }
+                    }}
                     scrollEventThrottle={16}
                 >
                     {/* Summary Cards */}
@@ -338,7 +364,42 @@ export const DashboardScreen = () => {
                     })()}
 
                     {/* Calendar */}
+
+
+                    {/* Tasks Section */}
+                    {/* Tasks Section */}
+                    {todaysTasks.length > 0 && (
+                        <Animated.View style={{
+                            transform: [{
+                                translateY: scrollY.interpolate({
+                                    inputRange: [-100, 0, 400],
+                                    outputRange: [0, 0, -40], // Max parallax
+                                    extrapolate: 'clamp'
+                                })
+                            }]
+                        }}>
+                            <View style={styles.sectionHeader}>
+                                <Text style={styles.sectionTitle}>Today's Schedule</Text>
+                                <TouchableOpacity onPress={() => setModalVisible(true)}>
+                                    <Ionicons name="add-circle" size={28} color={colors.primary} />
+                                </TouchableOpacity>
+                            </View>
+
+                            {todaysTasks.map(task => (
+                                <TaskCard
+                                    key={task.id}
+                                    task={task}
+                                    onToggle={toggleTaskCompleted}
+                                    onDelete={deleteTask}
+                                    enableLongPress={false}
+                                />
+                            ))}
+                        </Animated.View>
+                    )}
+
+                    {/* Calendar */}
                     <Animated.View style={[styles.calendarContainer, {
+                        marginTop: spacing.l,
                         transform: [{
                             translateY: scrollY.interpolate({
                                 inputRange: [-100, 0, 300],
@@ -352,39 +413,6 @@ export const DashboardScreen = () => {
                             onDateSelect={setSelectedDate}
                             markedDates={markedDates}
                         />
-                    </Animated.View>
-
-                    {/* Tasks Section */}
-                    <Animated.View style={{
-                        transform: [{
-                            translateY: scrollY.interpolate({
-                                inputRange: [-100, 0, 400],
-                                outputRange: [0, 0, -40], // Max parallax
-                                extrapolate: 'clamp'
-                            })
-                        }]
-                    }}>
-                        <View style={styles.sectionHeader}>
-                            <Text style={styles.sectionTitle}>Today's Schedule</Text>
-                            <TouchableOpacity onPress={() => setModalVisible(true)}>
-                                <Ionicons name="add-circle" size={28} color={colors.primary} />
-                            </TouchableOpacity>
-                        </View>
-
-                        {todaysTasks.length === 0 ? (
-                            <View style={styles.emptyState}>
-                                <Text style={styles.emptyText}>No pending tasks. Enjoy your rest!</Text>
-                            </View>
-                        ) : (
-                            todaysTasks.map(task => (
-                                <TaskCard
-                                    key={task.id}
-                                    task={task}
-                                    onToggle={toggleTaskCompleted}
-                                    onDelete={deleteTask}
-                                />
-                            ))
-                        )}
                     </Animated.View>
                 </Animated.ScrollView>
 

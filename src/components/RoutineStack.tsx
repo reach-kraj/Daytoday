@@ -2,6 +2,7 @@ import React, { useState, useRef, useLayoutEffect } from 'react';
 import { View, StyleSheet, Dimensions, Animated, PanResponder, Text } from 'react-native';
 import { RoutineTimelineCard } from './RoutineTimelineCard';
 import { DayTask } from '../store';
+import * as Haptics from 'expo-haptics';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.3;
@@ -14,7 +15,13 @@ interface RoutineStackProps {
 export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendarPress }) => {
     const [currentIndex, setCurrentIndex] = useState(0);
     const position = useRef(new Animated.ValueXY()).current;
+    const routinesRef = useRef(routines);
     
+    // Keep ref in sync with props
+    useLayoutEffect(() => {
+        routinesRef.current = routines;
+    }, [routines]);
+
     useLayoutEffect(() => {
         position.setValue({ x: 0, y: 0 });
     }, [currentIndex]);
@@ -28,9 +35,14 @@ export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendar
                 position.setValue({ x: gesture.dx, y: gesture.dy });
             },
             onPanResponderRelease: (_, gesture) => {
-                if (routines.length > 1 && gesture.dx > SWIPE_THRESHOLD) {
+                // Use ref to get latest routines
+                const currentRoutines = routinesRef.current;
+                
+                if (currentRoutines.length > 1 && gesture.dx > SWIPE_THRESHOLD) {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     forceSwipe('right');
-                } else if (routines.length > 1 && gesture.dx < -SWIPE_THRESHOLD) {
+                } else if (currentRoutines.length > 1 && gesture.dx < -SWIPE_THRESHOLD) {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     forceSwipe('left');
                 } else {
                     resetPosition();
@@ -49,7 +61,9 @@ export const RoutineStack: React.FC<RoutineStackProps> = ({ routines, onCalendar
     };
 
     const onSwipeComplete = () => {
-        setCurrentIndex(prev => (prev + 1) % routines.length);
+        // Use ref to get latest routines length
+        const currentRoutines = routinesRef.current;
+        setCurrentIndex(prev => (prev + 1) % currentRoutines.length);
     };
 
     const resetPosition = () => {

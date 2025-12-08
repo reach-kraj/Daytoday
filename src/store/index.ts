@@ -3,7 +3,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import 'react-native-get-random-values';
 import { v4 as uuidv4 } from 'uuid';
-import { scheduleTaskNotification } from '../services/notifications';
+import { format } from 'date-fns';
+import { scheduleTaskNotification, cancelTaskNotification } from '../services/notifications';
 import { doesRoutineOccurOnDate } from '../utils/recurrence';
 
 export type Routine = {
@@ -81,6 +82,10 @@ export const useStore = create<StoreState>()(
                 set((state) => ({
                     routines: { ...state.routines, [id]: newRoutine },
                 }));
+
+                const today = format(new Date(), 'yyyy-MM-dd');
+                get().generateTasksForDateFromRoutines(today);
+
             },
 
             updateRoutine: (id, updates) => {
@@ -97,6 +102,25 @@ export const useStore = create<StoreState>()(
                                 title: updates.title || task.title,
                                 time: updates.time || task.time,
                             };
+
+                            // Reschedule notification
+                            // We need to do this asynchronously, but we're in a synchronous reducer.
+                            // We can fire-and-forget or handle it outside.
+                            // Since we need the new state, we can do it here with the updated values.
+                            // Note: 'updates.time' might be partial, but 'updatedTasks[taskId].time' is complete.
+                            const newTask = updatedTasks[taskId];
+                            if (newTask.time) {
+                                // Fire and forget
+                                cancelTaskNotification(taskId).then(() => {
+                                    scheduleTaskNotification(
+                                        taskId,
+                                        newTask.title,
+                                        newTask.date,
+                                        newTask.time!,
+                                        newTask.notificationType
+                                    );
+                                });
+                            }
                         }
                     });
 
@@ -105,6 +129,10 @@ export const useStore = create<StoreState>()(
                         tasks: updatedTasks,
                     };
                 });
+
+                const today = format(new Date(), 'yyyy-MM-dd');
+                get().generateTasksForDateFromRoutines(today);
+
             },
 
             deleteRoutine: (id) => {
@@ -130,6 +158,7 @@ export const useStore = create<StoreState>()(
                         tasksByDate: newTasksByDate
                     };
                 });
+
             },
 
             createTaskForDay: (taskData) => {
@@ -149,6 +178,7 @@ export const useStore = create<StoreState>()(
                         tasksByDate: { ...state.tasksByDate, [date]: [...existingTasks, id] },
                     };
                 });
+
             },
 
             toggleTaskCompleted: (taskId) => {
@@ -159,12 +189,14 @@ export const useStore = create<StoreState>()(
                         tasks: { ...state.tasks, [taskId]: { ...task, completed: !task.completed } },
                     };
                 });
+
             },
 
             updateTask: (id, updates) => {
                 set((state) => ({
                     tasks: { ...state.tasks, [id]: { ...state.tasks[id], ...updates } },
                 }));
+
             },
 
             deleteTask: (taskId) => {
@@ -185,6 +217,7 @@ export const useStore = create<StoreState>()(
                         tasksByDate: newTasksByDate,
                     };
                 });
+
             },
 
             generateTasksForDateFromRoutines: (date) => {
@@ -256,7 +289,9 @@ export const useStore = create<StoreState>()(
                         };
                     });
                 }
+
             },
+
 
             setEndOfDayTime: (time) => set({ endOfDayTime: time }),
 
@@ -279,6 +314,7 @@ export const useStore = create<StoreState>()(
 
                     return { tasks: updatedTasks };
                 });
+
             },
 
             markTasksCompleted: (taskIds) => {
@@ -299,6 +335,7 @@ export const useStore = create<StoreState>()(
 
                     return { tasks: updatedTasks };
                 });
+
             },
 
             movePendingTasksToNextDay: (date) => {
@@ -341,6 +378,7 @@ export const useStore = create<StoreState>()(
                         tasksByDate: updatedTasksByDate,
                     };
                 });
+
             },
         }),
         {

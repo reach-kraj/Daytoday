@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity, ViewStyle, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing, typography, shadows, shadowConfig } from '../theme';
 import { Shadow } from 'react-native-shadow-2';
 import { DayTask, Routine, useStore } from '../store';
@@ -151,7 +152,11 @@ export const RoutineTimelineCard: React.FC<RoutineTimelineCardProps> = ({ item, 
             style={{ width: '100%' }}
             containerStyle={[{ marginBottom: spacing.m, width: '100%' }, style]}
         >
-            <View style={[styles.card, { marginBottom: 0 }]}>
+            <View style={[
+                styles.card, 
+                { marginBottom: 0 },
+                status === 'completed' && { backgroundColor: '#9CA3AF' }
+            ]}>
                 <View style={styles.mainContent}>
                     <View style={styles.infoContainer}>
                         <Text style={styles.title}>{item.title}</Text>
@@ -161,6 +166,7 @@ export const RoutineTimelineCard: React.FC<RoutineTimelineCardProps> = ({ item, 
                                 <TouchableOpacity 
                                     style={styles.metaItem}
                                     onPress={() => {
+                                        Haptics.selectionAsync();
                                         if (onCalendarPress) {
                                             onCalendarPress();
                                         } else {
@@ -183,6 +189,7 @@ export const RoutineTimelineCard: React.FC<RoutineTimelineCardProps> = ({ item, 
 
                     <TouchableOpacity 
                         onPress={() => {
+                            Haptics.selectionAsync();
                             if (onCalendarPress) {
                                 onCalendarPress();
                             } else {

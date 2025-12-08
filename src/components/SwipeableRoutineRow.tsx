@@ -42,6 +42,8 @@ export const SwipeableRoutineRow: React.FC<SwipeableRoutineRowProps> = ({ childr
     };
 
     const pan = Gesture.Pan()
+        .activeOffsetX([-20, 20])
+        .failOffsetY([-5, 5])
         .onBegin(() => {
             context.value = { x: translateX.value };
         })

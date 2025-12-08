@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, Modal, Dimensions, Pressable, Platform } from 'react-native';
+import ConfettiCannon from 'react-native-confetti-cannon';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 
 import { colors, shadowConfig } from '../theme';
 import { Shadow } from 'react-native-shadow-2';
@@ -25,6 +27,14 @@ interface TaskNotificationCardProps {
 }
 
 export const TaskNotificationCard = ({ visible, onClose, taskTitle, taskTime, onComplete, onSkip }: TaskNotificationCardProps) => {
+    const cannonRef = useRef<ConfettiCannon>(null);
+    const [isCompleted, setIsCompleted] = React.useState(false);
+
+    // Reset state when visibility changes
+    React.useEffect(() => {
+        if (visible) setIsCompleted(false);
+    }, [visible]);
+
     const randomImage = React.useMemo(() => {
         if (!visible) return cardImages[0];
         return cardImages[Math.floor(Math.random() * cardImages.length)];
@@ -89,17 +99,31 @@ export const TaskNotificationCard = ({ visible, onClose, taskTitle, taskTime, on
                                         styles.completeButton,
                                         pressed && { transform: [{ scale: 0.98 }] }
                                     ]} 
-                                    onPress={onComplete}
+                                    onPress={() => {
+                                        if (isCompleted) return;
+                                        setIsCompleted(true);
+                                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                                        cannonRef.current?.start();
+                                        setTimeout(() => {
+                                            onComplete();
+                                        }, 3000); // Wait longer for confetti to rain down
+                                    }}
                                 >
                                     {({ pressed }) => (
                                         <>
-                                            <LinearGradient
-                                                colors={['rgba(255,255,255,0.15)', 'rgba(255,255,255,0.02)']}
-                                                start={{ x: 0, y: 0 }}
-                                                end={{ x: 1, y: 1 }}
-                                                style={StyleSheet.absoluteFill}
-                                            />
-                                            <Text style={styles.buttonText}>Mark as completed</Text>
+                                            {!isCompleted ? (
+                                                <LinearGradient
+                                                    colors={['rgba(255,255,255,0.15)', 'rgba(255,255,255,0.02)']}
+                                                    start={{ x: 0, y: 0 }}
+                                                    end={{ x: 1, y: 1 }}
+                                                    style={StyleSheet.absoluteFill}
+                                                />
+                                            ) : (
+                                                <View style={[StyleSheet.absoluteFill, { backgroundColor: '#9CA3AF' }]} />
+                                            )}
+                                            <Text style={styles.buttonText}>
+                                                {isCompleted ? "Completed!" : "Mark as completed"}
+                                            </Text>
                                             {pressed && (
                                                 <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.2)' }]} />
                                             )}
@@ -128,6 +152,16 @@ export const TaskNotificationCard = ({ visible, onClose, taskTitle, taskTime, on
                         </View>
                     </View>
                 </Shadow>
+                
+                {/* Confetti Cannon - Placed here to be on top of everything inside standard view */}
+                <ConfettiCannon
+                    ref={cannonRef}
+                    count={50}
+                    origin={{x: -10, y: 0}}
+                    autoStart={false}
+                    fadeOut={true}
+                    fallSpeed={3000}
+                />
             </View>
         </Modal>
     );

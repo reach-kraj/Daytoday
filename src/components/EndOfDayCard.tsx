@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Image, TouchableOpacity, Modal, Dimensions, Pre
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { colors, typography, shadowConfig } from '../theme';
 import { Shadow } from 'react-native-shadow-2';
 
@@ -136,7 +137,10 @@ export const EndOfDayCard = ({ visible, onClose, pendingTasks, onMarkAllComplete
                                         styles.completeButton,
                                         pressed && { transform: [{ scale: 0.98 }] }
                                     ]} 
-                                    onPress={onMarkAllComplete}
+                                    onPress={() => {
+                                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                                        onMarkAllComplete();
+                                    }}
                                 >
                                     {({ pressed }) => (
                                         <>
@@ -160,7 +164,10 @@ export const EndOfDayCard = ({ visible, onClose, pendingTasks, onMarkAllComplete
                                         styles.moveButton,
                                         pressed && { transform: [{ scale: 0.98 }] }
                                     ]} 
-                                    onPress={() => onMoveRemainingToNextDay(selectedTaskIds)}
+                                    onPress={() => {
+                                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                                        onMoveRemainingToNextDay(selectedTaskIds);
+                                    }}
                                 >
                                     {({ pressed }) => (
                                         <>

@@ -10,6 +10,7 @@ import { colors, spacing, typography, shadows } from '../theme';
 import { AddRoutineModal } from '../components/AddRoutineModal';
 import { RoutineTimelineCard } from '../components/RoutineTimelineCard';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
 
 import { useRoute, RouteProp } from '@react-navigation/native';
 
@@ -75,6 +76,7 @@ export const RoutineScreen = () => {
 
 
     const handleLongPress = (routineId: string) => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         Alert.alert(
             'Routine Options',
             'Choose an action',
@@ -118,7 +120,16 @@ export const RoutineScreen = () => {
                     <FilterTab type="all" label="All Routines" />
                 </View>
 
-                <ScrollView contentContainerStyle={styles.content}>
+                <ScrollView 
+                    contentContainerStyle={styles.content}
+                    onMomentumScrollEnd={(e) => {
+                        const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+                        const isCloseToBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 20;
+                        if (isCloseToBottom) {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        }
+                    }}
+                >
                     {filteredRoutines.length === 0 ? (
                         <View style={styles.emptyState}>
                             <Text style={styles.emptyText}>No {filter} routines found.</Text>

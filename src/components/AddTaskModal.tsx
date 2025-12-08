@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, Modal, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Switch } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { format } from 'date-fns';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography, shadows } from '../theme';
 
@@ -63,7 +64,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 
     const handleAdd = () => {
         if (title.trim()) {
-            const dateStr = selectedDate.toISOString().split('T')[0];
+            const dateStr = format(selectedDate, 'yyyy-MM-dd');
             const timeData = selectedTime ? {
                 hour: selectedTime.getHours(),
                 minute: selectedTime.getMinutes()
@@ -92,13 +93,13 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 
     return (
         <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-            <TouchableWithoutFeedback onPress={onClose}>
-                <View style={styles.overlay}>
-                    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-                        <KeyboardAvoidingView
-                            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                            style={styles.keyboardView}
-                        >
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={styles.keyboardView}
+            >
+                <TouchableWithoutFeedback onPress={onClose}>
+                    <View style={styles.overlay}>
+                        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
                             <View style={styles.container}>
                                 <View style={styles.handle} />
                                 <Text style={styles.header}>{isEditing ? 'Edit Task' : 'New Task'}</Text>
@@ -187,10 +188,10 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                                     </TouchableOpacity>
                                 </View>
                             </View>
-                        </KeyboardAvoidingView>
-                    </TouchableWithoutFeedback>
-                </View>
-            </TouchableWithoutFeedback>
+                        </TouchableWithoutFeedback>
+                    </View>
+                </TouchableWithoutFeedback>
+            </KeyboardAvoidingView>
         </Modal>
     );
 };
@@ -202,6 +203,7 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-end',
     },
     keyboardView: {
+        flex: 1,
         width: '100%',
     },
     container: {

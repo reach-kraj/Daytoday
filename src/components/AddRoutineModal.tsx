@@ -6,6 +6,7 @@ import { colors, spacing, typography } from '../theme';
 import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from 'expo-notifications';
 import * as IntentLauncher from 'expo-intent-launcher';
+import * as Haptics from 'expo-haptics';
 
 interface AddRoutineModalProps {
     visible: boolean;
@@ -152,6 +153,8 @@ export const AddRoutineModal: React.FC<AddRoutineModalProps> = ({ visible, onClo
                 createRoutine(routineData);
             }
 
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
             // Schedule Notification or Alarm (Simplified for now, complex recurrence might need more work on scheduling)
             // For now, we'll just schedule basic notifications. 
             // NOTE: Advanced recurrence scheduling with local notifications is complex. 
@@ -247,7 +250,6 @@ export const AddRoutineModal: React.FC<AddRoutineModalProps> = ({ visible, onClo
                                     value={selectedTime}
                                     mode="time"
                                     display="compact"
-                                    is24Hour={false}
                                     locale="en-US"
                                     onChange={(event, date) => date && setSelectedTime(date)}
                                     style={{ alignSelf: 'flex-start' }}

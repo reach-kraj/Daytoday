@@ -1,6 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { View, StyleSheet, Platform } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { DashboardScreen } from '../screens/Dashboard';
@@ -51,8 +52,9 @@ export const BottomTabs = () => {
                     fontWeight: '600',
                     marginBottom: 4,
                 },
+
                 tabBarIcon: ({ focused, color, size }) => {
-                    let iconName: keyof typeof Ionicons.glyphMap = 'home';
+                    let iconName: any = 'home';
 
                     if (route.name === 'Dashboard') {
                         iconName = focused ? 'grid' : 'grid-outline';
@@ -67,6 +69,11 @@ export const BottomTabs = () => {
                     return <Ionicons name={iconName} size={focused ? 26 : 24} color={color} />;
                 },
             })}
+            screenListeners={{
+                tabPress: () => {
+                    Haptics.selectionAsync();
+                },
+            }}
         >
             <Tab.Screen name="Dashboard" component={DashboardScreen} />
             <Tab.Screen name="Tasks" component={TaskScreen} />

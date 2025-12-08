@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { v4 as uuidv4 } from 'uuid';
 import * as Notifications from 'expo-notifications';
 import * as IntentLauncher from 'expo-intent-launcher';
+import * as Haptics from 'expo-haptics';
 
 import { ModernCalendar } from '../components/ModernCalendar';
 
@@ -317,7 +318,17 @@ export const TaskScreen = () => {
                     ))}
                 </View>
 
-                <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+                <ScrollView 
+                    contentContainerStyle={styles.content} 
+                    showsVerticalScrollIndicator={false}
+                    onMomentumScrollEnd={(e) => {
+                        const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+                        const isCloseToBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 20;
+                        if (isCloseToBottom) {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        }
+                    }}
+                >
                     {renderContent()}
                 </ScrollView>
 

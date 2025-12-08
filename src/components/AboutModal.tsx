@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Modal, StyleSheet, TouchableOpacity, Linking, Image, Platform } from 'react-native';
 import { Ionicons, FontAwesome6 } from '@expo/vector-icons';
 import { colors, spacing, typography, shadows } from '../theme';
-import { LinearGradient } from 'expo-linear-gradient';
+
 
 interface AboutModalProps {
     visible: boolean;
@@ -69,12 +69,10 @@ export const AboutModal: React.FC<AboutModalProps> = ({ visible, onClose }) => {
 
                     <View style={styles.content}>
                         <View style={styles.productInfo}>
-                            <LinearGradient
-                                colors={[colors.primary, '#8B5CF6']}
+                            <Image
+                                source={require('../../assets/icon.png')}
                                 style={styles.logoPlaceholder}
-                            >
-                                <Text style={styles.logoText}>D</Text>
-                            </LinearGradient>
+                            />
                             <Text style={styles.appName}>DayToday</Text>
                             <Text style={styles.productBy}>A product of Kraj (Individual)</Text>
                         </View>

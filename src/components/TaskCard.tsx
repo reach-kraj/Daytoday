@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { Swipeable } from 'react-native-gesture-handler';
 import { DayTask } from '../store';
 import { colors, spacing, typography, shadows } from '../theme';
@@ -12,9 +13,17 @@ interface TaskCardProps {
     onDelete: (id: string) => void;
     onEdit?: (id: string) => void;
     hideCheckbox?: boolean;
+    enableLongPress?: boolean;
 }
 
-export const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit, hideCheckbox = false }) => {
+export const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit, hideCheckbox = false, enableLongPress = true }) => {
+    const swipeableRef = React.useRef<Swipeable>(null);
+
+    React.useEffect(() => {
+        // Close the swipeable whenever the completion status changes (both complete -> incomplete and vice versa)
+        swipeableRef.current?.close();
+    }, [task.completed]);
+
     const renderRightActions = (progress: any, dragX: any) => {
         if (hideCheckbox) return null;
         return (
@@ -52,13 +61,24 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, on
     return (
         <View style={styles.container}>
             <Swipeable
+                ref={swipeableRef}
                 renderRightActions={renderRightActions}
-                onSwipeableRightOpen={() => !hideCheckbox && onToggle(task.id)}
+                onSwipeableRightOpen={() => {
+                    if (!hideCheckbox) {
+                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                        onToggle(task.id);
+                    }
+                }}
                 enabled={!hideCheckbox}
             >
                 <TouchableOpacity
                     activeOpacity={0.9}
-                    onLongPress={handleLongPress}
+                    onLongPress={() => {
+                        if (enableLongPress) {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                            handleLongPress();
+                        }
+                    }}
                     style={[styles.card, task.completed && styles.cardCompleted]}
                 >
                     <LinearGradient
@@ -72,7 +92,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, on
                         {!hideCheckbox && (
                             <TouchableOpacity
                                 style={[styles.checkbox, task.completed && styles.checkboxChecked]}
-                                onPress={() => onToggle(task.id)}
+                                onPress={() => {
+                                    Haptics.selectionAsync();
+                                    onToggle(task.id);
+                                }}
                             >
                                 {task.completed && <Ionicons name="checkmark" size={16} color={colors.primary} />}
                             </TouchableOpacity>
